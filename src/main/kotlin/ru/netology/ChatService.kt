@@ -1,3 +1,5 @@
+package ru.netology
+
 data class Message(
     val id: Int,
     val senderId: Int,
@@ -19,30 +21,30 @@ class ChatService {
 
     fun sendMessage(senderId: Int, receiverId: Int, text: String): Message {
         val message = Message(messageIdCounter++, senderId, receiverId, text)
-
-        val chat = chats.find {
-            it.participants == Pair(senderId, receiverId) ||
-                    it.participants == Pair(receiverId, senderId)
+        
+        val chat = chats.find { 
+            it.participants == Pair(senderId, receiverId) || 
+            it.participants == Pair(receiverId, senderId) 
         }
-
+        
         if (chat != null) {
-            chats = chats.map {
-                if (it.id == chat.id) it.copy(messages = it.messages + message)
-                else it
+            chats = chats.map { 
+                if (it.id == chat.id) it.copy(messages = it.messages + message) 
+                else it 
             }.toMutableList()
         } else {
             chats.add(Chat(chatIdCounter++, Pair(senderId, receiverId), listOf(message)))
         }
-
+        
         return message
     }
 
     fun getUnreadChatsCount(userId: Int): Int {
         return chats.asSequence()
             .filter { it.participants.first == userId || it.participants.second == userId }
-            .filter { chat ->
-                chat.messages.any { message ->
-                    !message.isRead && message.receiverId == userId
+            .filter { chat -> 
+                chat.messages.any { message -> 
+                    !message.isRead && message.receiverId == userId 
                 }
             }
             .count()
@@ -57,13 +59,13 @@ class ChatService {
     fun getMessages(chatId: Int, userId: Int, lastMessages: Int = 0): List<Message> {
         val chat = chats.find { it.id == chatId }
             ?: throw ChatNotFoundException("Чат с id $chatId не найден")
-
+        
         if (chat.participants.first != userId && chat.participants.second != userId) {
             throw AccessDeniedException("У пользователя нет доступа к этому чату")
         }
-
+        
         markMessagesAsRead(chatId, userId)
-
+        
         return if (lastMessages > 0) {
             chat.messages.takeLast(lastMessages)
         } else {
@@ -86,17 +88,17 @@ class ChatService {
     fun deleteChat(chatId: Int, userId: Int) {
         val chat = chats.find { it.id == chatId }
             ?: throw ChatNotFoundException("Чат с id $chatId не найден")
-
+        
         if (chat.participants.first != userId && chat.participants.second != userId) {
             throw AccessDeniedException("У пользователя нет доступа к этому чату")
         }
-
+        
         chats.removeIf { it.id == chatId }
     }
 
     fun deleteMessage(messageId: Int, userId: Int) {
         var messageFound = false
-
+        
         chats = chats.map { chat ->
             val message = chat.messages.find { it.id == messageId }
             if (message != null) {
@@ -104,16 +106,16 @@ class ChatService {
                 if (message.senderId != userId) {
                     throw AccessDeniedException("Только отправитель может удалить сообщение")
                 }
-
+                
                 val updatedMessages = chat.messages.filter { it.id != messageId }
-
+                
                 if (updatedMessages.isEmpty()) {
                     return@map null
                 }
                 chat.copy(messages = updatedMessages)
             } else chat
         }.filterNotNull().toMutableList()
-
+        
         if (!messageFound) {
             throw MessageNotFoundException("Сообщение с id $messageId не найдено")
         }
@@ -121,7 +123,7 @@ class ChatService {
 
     fun editMessage(messageId: Int, userId: Int, newText: String) {
         var messageFound = false
-
+        
         chats = chats.map { chat ->
             chat.copy(messages = chat.messages.map { message ->
                 if (message.id == messageId) {
@@ -133,7 +135,7 @@ class ChatService {
                 } else message
             })
         }.toMutableList()
-
+        
         if (!messageFound) {
             throw MessageNotFoundException("Сообщение с id $messageId не найдено")
         }
